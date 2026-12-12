@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>微信公众号工作台</title>
+  <link rel="stylesheet" href="/workbench.css">
+  <link rel="stylesheet" href="/workspace.css">
+  <script src="/workspace.js" defer></script>
+</head>
+<body>
+  <header class="mast"><span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 4h14v13H9l-4 3V4Z"/><path d="M8 8h8m-8 4h6"/></svg></span><span>公众号编辑部</span><span class="local">本地工作台</span></header>
+  <nav class="workspace-nav" aria-label="工作台导航"><div><a href="/dashboard">工作台</a><a href="/my-account">我的账号</a><a href="/benchmarks">对标文章库</a><a href="/cost-control">费用控制</a><a href="/publish-prep">发布准备</a></div></nav>
+  <main class="workspace">
+    <div id="workspace-load" class="workspace-load" role="status">正在读取本机数据…</div>
+    <div id="workspace-error" class="callout error workspace-load" hidden><p id="workspace-error-text" role="alert"></p><button type="button" id="workspace-retry">重新读取</button></div>
+    <noscript><p>此工作台需要启用 JavaScript 才能读取本机数据。</p></noscript>
+
+    <section id="profile-page" data-workspace="/my-account" aria-labelledby="profile-title" hidden>
+      <header class="heading work-heading"><div><h1 id="profile-title">我的账号</h1><p>把定位、文风和红线保存下来，之后每次 AI 写稿都以这份档案为准。</p></div><span id="profile-badge" class="badge">未填写</span></header>
+      <div class="work-grid">
+        <form class="panel work-panel" id="profile-form" autocomplete="off">
+          <fieldset class="bare" id="profile-fields" disabled>
+            <h2>账号档案</h2>
+            <label>账号名称<input name="name" maxlength="80" placeholder="例如：你的公众号名称"></label>
+            <label>内容定位<textarea name="positioning" rows="2" maxlength="600" placeholder="你长期解决什么问题？哪些内容不做？"></textarea></label>
+            <label>目标读者<textarea name="audience" rows="2" maxlength="600" placeholder="写给谁？他们在什么场景下需要你的文章？"></textarea></label>
+            <label>账号人设<textarea name="persona" rows="2" maxlength="400" placeholder="你以什么身份说话，和读者是什么关系？"></textarea></label>
+            <label>文风与表达偏好<textarea name="style" rows="2" maxlength="700" placeholder="例如：口语化，少用感叹号；先讲结论，再举例。"></textarea></label>
+            <div class="rule-field"><label>写作红线 <span class="badge">优先遵守</span><textarea name="redLines" rows="2" maxlength="900" placeholder="例如：不使用未经核实的数据，不夸大结论。"></textarea></label></div>
+            <label>写作与审稿流程（SOP）<textarea name="sop" rows="3" maxlength="1200" placeholder="示例：选题和读者 → 提纲 → 初稿 → 核对事实、引用与红线 → 人工审稿"></textarea></label>
+            <div class="actions form-actions"><button class="primary" id="profile-save" type="submit" disabled>保存账号档案</button><button id="profile-reset" type="button" disabled>恢复已保存内容</button></div>
+          </fieldset>
+          <p id="profile-status" class="work-status" role="status"></p><p id="profile-error" class="work-status error" role="alert" hidden></p>
+        </form>
+        <aside class="panel work-panel priority" aria-labelledby="priority-title">
+          <h2 id="priority-title">AI 写作时的优先顺序</h2>
+          <ol><li><strong>先守写作红线</strong><p>与选题要求或对标资料冲突时，按照红线处理。</p></li><li><strong>再按账号档案和本次选题写</strong><p>生成标题、提纲和改写都会使用已保存的规则。未保存的内容不会用到。</p></li><li><strong>最后参考对标笔记</strong><p>只用你在编辑器里选中的文章标题和笔记，不发送对标正文。</p></li></ol>
+          <div class="callout">档案保存在本机。只有你点击生成建议时，已保存的档案才会随素材交给 MCode 的 AI。</div>
+        </aside>
+      </div>
+    </section>
+
+    <section id="archive-page" data-workspace="/benchmarks" aria-labelledby="archive-title" hidden>
+      <header class="heading work-heading"><div><h1 id="archive-title">对标文章库</h1><p>查阅本机已归档的选题与结构笔记；只在你确认时向红狐补拉目录或正文。</p></div><a class="control-link" href="/cost-control">费用控制</a></header>
+      <div class="work-grid archive-grid">
+        <section class="panel work-panel library-panel" aria-labelledby="archived-title">
+          <div class="section-head"><h2 id="archived-title">本地文章</h2><span id="archive-count" class="badge">0 篇</span></div>
+          <p class="supporting">这里只搜索已归档的标题，不请求红狐。</p>
+          <div class="archive-filters">
+            <label>搜索标题<input id="archive-search" type="search" placeholder="输入已归档的标题" maxlength="100" autocomplete="off"></label>
+            <label>账号<select id="archive-filter"><option value="">全部账号</option></select></label>
+            <label>正文状态<select id="body-filter"><option value="all">全部</option><option value="body">已存正文</option><option value="catalog">仅目录</option></select></label>
+          </div>
+          <div class="selection-bar"><span id="selected-count">未选中文章</span><div class="actions"><button id="clear-selection" type="button" hidden>清空选择</button><button id="preview-bodies" type="button" disabled>预览补抓正文</button></div></div>
+          <p id="archive-status" class="work-status" role="status"></p><p id="archive-error" class="work-status error" role="alert" hidden></p>
+          <div id="archive-results"></div>
+          <div id="archive-pagination" class="selection-bar pagination" hidden><button id="archive-prev" type="button">上一页</button><span id="archive-page-number"></span><button id="archive-next" type="button">下一页</button></div>
+        </section>
+        <aside class="panel work-panel import-panel" aria-labelledby="import-title">
+          <div class="section-head"><h2 id="import-title">导入红狐目录</h2><span class="badge">手动</span></div>
+          <p class="supporting">目录默认只存标题、时间和原文链接。红狐优质库的收录不等于公众号全部历史。</p>
+          <p id="archive-access" class="supporting" role="status"></p>
+          <form id="catalog-form" aria-describedby="catalog-help">
+            <label>对标账号<select id="catalog-account" required></select></label>
+            <p id="catalog-progress" class="supporting"></p>
+            <div class="archive-params"><label>目录范围<select id="catalog-mode"><option value="next">从上次位置继续</option><option value="latest">检查最新目录</option></select></label><label>最多几页<select id="catalog-pages"><option value="1">1 页</option></select></label></div>
+            <p id="catalog-help" class="supporting">只有确认才会请求红狐。检查最新目录不会重置历史进度。</p>
+            <button class="primary" id="preview-catalog" type="submit" disabled>预览目录请求</button>
+          </form>
+          <hr>
+          <details id="account-manager">
+            <summary>管理对标账号 <span id="accounts-count" class="badge">0</span></summary>
+            <form id="benchmark-account-form" autocomplete="off">
+              <label>公众号微信号 <span class="supporting">必填，不是昵称</span><input name="handle" required maxlength="64" pattern="[A-Za-z0-9_\-]+" spellcheck="false" placeholder="填写公众号微信号"></label>
+              <label>本机备注名<input name="name" maxlength="80" placeholder="选填，用来区分账号"></label>
+              <button id="add-benchmark" type="submit">添加到本机</button>
+              <p id="account-status" class="work-status" role="status"></p><p id="account-error" class="work-status error" role="alert" hidden></p>
+            </form>
+            <ul id="benchmark-accounts" class="plain-list managed-accounts" aria-label="已添加的对标账号"></ul>
+          </details>
+        </aside>
+      </div>
+      <footer>已保存正文的文章不会重复补抓。对标文章只用于选题和结构参考，不照搬正文。</footer>
+    </section>
+
+    <section id="cost-page" data-workspace="/cost-control" aria-labelledby="cost-title" hidden>
+      <header class="heading work-heading"><div><h1 id="cost-title">费用控制</h1><p>限制工作台能发起的红狐文章请求次数。积分以红狐实际计费为准。</p></div><a class="control-link" href="/redfox-settings">红狐设置与余额</a></header>
+      <dl class="cost-metrics" aria-label="今日工作台请求次数"><div><dt>今日目录尝试</dt><dd id="cost-pages">—</dd></div><div><dt>今日正文尝试</dt><dd id="cost-bodies">—</dd></div><div><dt>今日还可尝试</dt><dd id="cost-remaining">—</dd></div></dl>
+      <div class="work-grid cost-grid">
+        <form class="panel work-panel" id="cost-form" autocomplete="off">
+          <fieldset class="bare" id="cost-fields" disabled>
+            <div class="section-head"><h2>请求上限</h2><span id="cost-badge" class="badge"></span></div>
+            <label>每批最多查询几页目录<input name="pages" type="number" min="1" max="3" step="1" required></label>
+            <label>每批最多补抓几篇正文<input name="bodies" type="number" min="0" max="5" step="1" required><span class="supporting">设为 0 即禁用正文查询。</span></label>
+            <label>每天最多尝试几次付费文章请求<input name="daily" type="number" min="0" max="30" step="1" required><span class="supporting">按本机日期统计，归档和试查共用。设为 0 即暂停全部文章查询。</span></label>
+            <div class="actions form-actions"><button class="primary" id="cost-save" type="submit" disabled>保存请求上限</button></div>
+          </fieldset>
+          <p id="cost-status" class="work-status" role="status"></p><p id="cost-error" class="work-status error" role="alert" hidden></p>
+        </form>
+        <aside class="panel work-panel priority" aria-labelledby="cost-guide-title">
+          <h2 id="cost-guide-title">哪些动作会用积分？</h2>
+          <dl class="fee-rules">
+            <div><dt>预览请求：不会</dt><dd>先看本次最多几页目录、几篇正文，确认前不请求红狐。</dd></div>
+            <div><dt>确认拉取和试查：可能</dt><dd>失败或中断也计入本机尝试次数，不会自动重试。重新拉目录可能仍需付费，即使没有新文章。</dd></div>
+            <div><dt>搜索本地库和 AI 写作：不会</dt><dd>没有红狐文章请求。积分余额可单独手动查询，红狐标注为免费。</dd></div>
+          </dl>
+        </aside>
+      </div>
+      <section class="panel work-panel cost-ledger" aria-labelledby="cost-ledger-title">
+        <div class="section-head"><h2 id="cost-ledger-title">最近的本机请求</h2><button id="refresh-costs" type="button">刷新本机记录</button></div>
+        <p class="supporting">只记录此版本工作台尝试的请求，不是红狐账单，也不包含此前或其他渠道的调用。</p>
+        <div id="cost-records"></div>
+      </section>
+    </section>
+
+    <dialog id="archive-plan" class="work-dialog" aria-labelledby="plan-title">
+      <form id="plan-form" class="work-panel">
+        <div class="section-head"><h2 id="plan-title">确认红狐请求</h2><span class="badge">可能扣积分</span></div>
+        <p id="plan-target"></p>
+        <dl class="plan-counts"><div><dt>最多查询目录</dt><dd id="plan-pages"></dd></div><div><dt>最多补抓正文</dt><dd id="plan-bodies"></dd></div></dl>
+        <ul id="plan-articles" class="plain-list plan-articles" hidden></ul>
+        <p id="plan-note" class="supporting"></p>
+        <p id="plan-warning" class="callout" hidden>近期有结果不明的请求；再次尝试前，请先在红狐核对调用记录。</p>
+        <label id="body-consent-label" class="check-line" hidden><input id="body-consent" type="checkbox">我有权留存所选文章的正文，仅用于本机参考。</label>
+        <p id="plan-error" class="work-status error" role="alert" hidden></p>
+        <div class="actions end"><button id="plan-cancel" type="button" autofocus>取消，不请求</button><button class="primary" id="plan-confirm" type="submit">确认请求红狐</button></div>
+      </form>
+    </dialog>
+    <dialog id="archive-article" class="work-dialog article-dialog" aria-labelledby="article-detail-title">
+      <div class="work-panel detail-panel">
+        <div class="section-head"><h2 id="article-detail-title">对标文章</h2><button id="close-article" type="button" autofocus>关闭</button></div>
+        <p id="article-detail-meta" class="supporting"></p>
+        <a id="article-source" class="text-link" target="_blank" rel="noopener noreferrer">查看微信原文</a>
+        <h3>本机正文</h3><p id="article-no-body" class="supporting">这篇文章目前只有目录，可返回列表选择补抓。</p><pre class="article-copy" id="article-text" hidden></pre>
+        <form id="article-notes-form" autocomplete="off"><label>参考笔记<textarea name="notes" maxlength="800" rows="3" placeholder="记下选题角度或文章如何组织，不要照搬正文。"></textarea></label>
+          <p class="supporting">只有你在写作助手里选中这篇参考，标题和笔记才会交给 AI。</p>
+          <button class="primary" id="save-notes" type="submit">保存参考笔记</button><p id="notes-status" class="work-status" role="status"></p><p id="notes-error" class="work-status error" role="alert" hidden></p>
+        </form>
+      </div>
+    </dialog>
+    <dialog id="archive-remove" class="work-dialog" aria-labelledby="remove-account-title">
+      <div class="work-panel">
+        <h2 id="remove-account-title">移除对标账号？</h2><p id="remove-account-description"></p>
+        <p>仅属于该账号的本地文章、正文和笔记也会移除；其他账号的共用文章保留。再次导入可能扣积分。</p>
+        <div class="actions end"><button id="remove-account-cancel" type="button" autofocus>取消</button><button id="remove-account-confirm" class="danger" type="button">移除本机账号</button></div>
+      </div>
+    </dialog>
+  </main>
+</body>
+</html>

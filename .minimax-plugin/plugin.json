@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "name": "miniapp-d021e039-54f1-4204-a475-5e0b2322b895",
+  "displayName": "微信公众号工作台",
+  "version": "1.2.1",
+  "description": "管理公众号选题、草稿、版本和排期；支持 AI 写作、本机排版预览与导出、手动配图及相似稿提醒。可按需归档红狐对标文章并控制请求次数，不连接公众号后台。",
+  "author": "User",
+  "icon": "icon.png",
+  "category": "Business",
+  "exampleQueries": ["打开微信公众号工作台，规划下一篇推文。"],
+  "apps": [],
+  "mcpServers": [],
+  "skills": []
+}

@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>发布准备 · 微信公众号工作台</title>
+  <link rel="stylesheet" href="/workbench.css">
+  <link rel="stylesheet" href="/workspace.css">
+  <link rel="stylesheet" href="/publish-prep.css">
+  <script type="module" src="/publish-prep.mjs"></script>
+</head>
+<body>
+  <header class="mast"><span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 4h14v13H9l-4 3V4Z"/><path d="M8 8h8m-8 4h6"/></svg></span><span>公众号编辑部</span><span class="local">本地工作台</span></header>
+  <nav class="workspace-nav" aria-label="工作台导航"><div><a href="/dashboard">工作台</a><a href="/my-account">我的账号</a><a href="/benchmarks">对标文章库</a><a href="/cost-control">费用控制</a><a href="/publish-prep" aria-current="page">发布准备</a></div></nav>
+  <main class="prep-page">
+    <header class="heading work-heading"><div><h1>发布准备</h1><p>在本机预览、核对和导出稿件。公众号仍由你到后台手动发布。</p></div><a id="back-workbench" class="control-link" href="/dashboard">返回工作台</a></header>
+    <p id="prep-loading" class="workspace-load" role="status">正在读取本机稿件…</p>
+    <section id="prep-load-error" class="callout error" hidden aria-label="稿件读取失败"><p role="alert" id="prep-load-message"></p><div class="actions form-actions"><button id="prep-retry" type="button">重新读取</button><a href="/publish-prep" class="text-link">返回稿件列表</a></div></section>
+    <section id="prep-chooser" class="panel work-panel chooser" aria-labelledby="chooser-title" hidden>
+      <div class="section-head"><div><h2 id="chooser-title">选择一篇本机稿件</h2><p class="supporting">可从已有草稿进入排版、配图和版本历史。</p></div><span id="chooser-count" class="badge"></span></div>
+      <label>搜索标题 <input id="chooser-search" type="search" maxlength="100" autocomplete="off" placeholder="输入本机稿件标题"></label>
+      <div id="chooser-results" aria-live="polite"></div>
+    </section>
+
+    <div id="prep-work" hidden>
+      <div class="prep-masthead"><div><span class="supporting">正在准备</span><strong id="prep-article-title"></strong></div><div class="prep-meta"><span id="prep-version-badge" class="badge"></span><span id="prep-stage"></span><span id="prep-date"></span></div></div>
+      <nav class="prep-tabs" aria-label="稿件工具"><button id="preview-tab" type="button" aria-pressed="true" aria-controls="pane-preview">预览与交付</button><button id="images-tab" type="button" aria-pressed="false" aria-controls="pane-images">封面与插图</button><button id="versions-tab" type="button" aria-pressed="false" aria-controls="pane-versions">版本历史</button><button id="similarity-tab" type="button" aria-pressed="false" aria-controls="pane-similarity">相似稿提醒</button><a class="text-link prep-switch" href="/publish-prep">切换稿件</a></nav>
+      <div class="prep-commands"><p id="prep-status" class="work-status prep-feedback" role="status"></p><p id="prep-error" class="work-status prep-feedback error" role="alert" hidden></p><button id="discard-prep" type="button" hidden>放弃未保存修改</button></div>
+      <section id="pane-preview" aria-labelledby="preview-title">
+        <div class="prep-grid">
+          <section class="panel work-panel preview-board">
+            <div class="section-head"><div><h2 id="preview-title">手机宽度预览</h2><p class="supporting">预览的是本机导出版式，不是微信客户端的最终效果。</p></div><span class="badge preview-measure">390 px</span></div>
+            <div class="phone-stage"><div id="article-preview" class="phone-sheet" role="region" aria-label="手机宽度文章预览" tabindex="0"></div></div>
+          </section>
+          <div class="prep-sidebar">
+            <section class="panel work-panel prep-card" aria-labelledby="handoff-title">
+              <div class="section-head"><h2 id="handoff-title">交付稿</h2><span class="badge">手动发文</span></div>
+              <form id="summary-form" autocomplete="off">
+                <label>文章摘要 <textarea id="prep-summary" name="summary" rows="3" maxlength="300" placeholder="写给订阅列表读者的一两句话"></textarea></label>
+                <div class="section-head"><span id="summary-count" class="supporting"></span><button id="save-summary" type="submit" disabled>保存摘要</button></div>
+              </form>
+              <div class="actions prep-export"><button id="download-html" class="primary" type="button">下载排版 HTML</button><button id="copy-text" type="button">复制纯文本正文</button><button id="copy-summary" type="button">复制摘要</button></div>
+              <p class="supporting">HTML 内嵌本稿已安放的正文用图，可离线打开。纯文本复制不带排版或图片；在公众号后台请单独核对样式并上传素材。</p>
+              <div id="copy-fallback" hidden><label>自动复制不可用，请手动复制<textarea id="copy-result" rows="4" readonly></textarea></label></div>
+            </section>
+            <section class="panel work-panel prep-card" aria-labelledby="preflight-title">
+              <div class="section-head"><h2 id="preflight-title">发布前检查</h2><span id="preflight-badge" class="badge"></span></div>
+              <ul id="preflight-list" class="plain-list ready-list"></ul>
+              <form id="preflight-form">
+                <fieldset class="bare">
+                  <legend>人工核对当前版本</legend>
+                  <label class="check-line"><input type="checkbox" name="check0"> 标题与摘要</label>
+                  <label class="check-line"><input type="checkbox" name="check1"> 事实、引用与链接</label>
+                  <label class="check-line"><input type="checkbox" name="check2"> 配图与素材授权</label>
+                  <label class="check-line"><input type="checkbox" name="check3"> 微信端预览</label>
+                </fieldset>
+                <button id="save-preflight" type="submit" disabled>保存核对项</button>
+              </form>
+              <p class="supporting">核对项与草稿编辑器共用。内容变更后，相关勾选需要重新确认。</p>
+            </section>
+          </div>
+        </div>
+      </section>
+
+      <section id="pane-images" class="panel work-panel prep-card" aria-labelledby="images-title" hidden>
+        <div class="section-head"><div><h2 id="images-title">封面与插图方案</h2><p class="supporting">图位由本稿标题和小节推导。只手动添加你有权使用的图片，不会调用生图或红狐。</p></div><span id="image-count" class="badge"></span></div>
+        <p class="callout image-policy">每张 ≤ 3 MB，支持 JPEG、PNG 和静态 WebP。主封面和小节图会进入 HTML；方形图单独列入素材清单，供你在后台使用。</p>
+        <div id="image-slots" class="image-slots"></div>
+        <section id="loose-media" class="loose-media" aria-labelledby="loose-title" hidden><h3 id="loose-title">尚未安放的素材</h3><p class="supporting">小节改名或移除后，原图留在这里，不会被插到别的小节。你可以移到空图位，或从当前版本移除。</p><div id="loose-list" class="image-slots"></div></section>
+      </section>
+
+      <section id="pane-versions" class="panel work-panel prep-card" aria-labelledby="versions-title" hidden>
+        <div class="section-head"><div><h2 id="versions-title">同一稿件的版本历史</h2><p class="supporting">记录标题、选题备注、摘要、正文和配图。恢复会另存新版本，不删历史、不改变排期或发文状态。</p></div><span id="version-count" class="badge"></span></div>
+        <div class="version-toolbar"><label>选择要对照的版本 <select id="version-choice"></select></label><button id="compare-version" type="button">查看差异</button><button id="restore-version" type="button" disabled>恢复为新版本</button></div>
+        <div id="version-comparison" aria-live="polite"></div>
+      </section>
+
+      <section id="pane-similarity" class="panel work-panel prep-card" aria-labelledby="similarity-title" hidden>
+        <div class="section-head"><div><h2 id="similarity-title">相似稿提醒</h2><p class="supporting">只和本机自己写过的近期稿件比文字重合，不搜索对标文章、不调用 AI 或红狐。</p></div><button id="run-similarity" class="primary" type="button">检查相似稿</button></div>
+        <div id="similarity-results" aria-live="polite"></div>
+      </section>
+      <footer>工作台不连接公众号后台。预览、导出和核对不会改变发文状态。</footer>
+    </div>
+  </main>
+  <dialog id="restore-dialog" class="work-dialog" aria-labelledby="restore-title">
+    <div class="work-panel"><h2 id="restore-title">恢复为新版本？</h2><p id="restore-description"></p><p>当前版本会留在历史中，排期和发文状态不变。恢复后请重新核对清单。</p><p id="restore-error" class="work-status error" role="alert" hidden></p><div class="actions end"><button id="restore-cancel" type="button" autofocus>取消</button><button id="restore-confirm" type="button" class="primary">确认恢复</button></div></div>
+  </dialog>
+</body>
+</html>

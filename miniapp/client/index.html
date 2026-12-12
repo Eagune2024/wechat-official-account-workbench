@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>微信公众号工作台</title>
+  <link rel="stylesheet" href="/workbench.css">
+  <link rel="stylesheet" href="/workspace.css">
+  <script type="module" src="/workbench.js"></script>
+</head>
+<body>
+  <header class="mast"><span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 4h14v13H9l-4 3V4Z"/><path d="M8 8h8m-8 4h6"/></svg></span><span>公众号编辑部</span><span class="local">本地工作台</span></header>
+  <nav class="workspace-nav" aria-label="工作台导航"><div><a href="/dashboard" aria-current="page">工作台</a><a href="/my-account">我的账号</a><a href="/benchmarks">对标文章库</a><a href="/cost-control">费用控制</a><a href="/publish-prep">发布准备</a></div></nav>
+  <main>
+    <header class="heading"><div><h1>微信公众号工作台</h1><p>把选题、写稿和发文计划放在同一个地方。</p></div><button id="new" class="primary" disabled>＋ 新建选题</button></header>
+    <div class="metrics" aria-label="内容概况">
+      <div><span>待写选题</span><strong id="ideas">—</strong></div>
+      <div><span>写作与审稿</span><strong id="writing">—</strong></div>
+      <div><span>已排期未发文</span><strong id="planned">—</strong></div>
+    </div>
+    <nav aria-label="工作台视图"><button id="list-tab" aria-pressed="true">内容库</button><button id="calendar-tab" aria-pressed="false">发文排期</button><a class="redfox-nav" href="/redfox-settings">红狐设置</a></nav>
+    <p id="notice" role="status" class="notice"></p>
+    <div id="load-error" role="alert" hidden><span></span> <button id="retry">重新加载</button></div>
+    <div class="layout">
+      <section id="library" class="panel" aria-labelledby="list-title">
+        <div id="list-view"><h2 id="list-title">内容库</h2><div class="toolbar"><input id="search" type="search" aria-label="搜索内容" placeholder="搜索标题或选题备注"><select id="filter" aria-label="按状态筛选"><option value="all">全部状态</option><option value="idea">选题</option><option value="draft">写作中</option><option value="review">待审稿</option><option value="published">已发文</option></select></div><div id="items" aria-live="polite"></div></div>
+        <div id="calendar-view" hidden><div class="section-head"><h2>发文排期</h2><div class="actions"><button id="prev" aria-label="上一月">‹</button><button id="today">本月</button><button id="next" aria-label="下一月">›</button></div></div><p id="month-label" class="muted"></p><div id="calendar"></div></div>
+      </section>
+      <aside class="panel guide" aria-labelledby="guide-title"><h2 id="guide-title">最近排期</h2><div id="upcoming"></div><hr><h2>发文前怎么用</h2><ol><li>记下选题和读者想解决的问题。</li><li>写好后去「发布准备」预览排版、核对来源和配图。</li><li>导出稿件，到公众号后台手动发文。</li></ol></aside>
+    </div>
+    <footer>排期只用于规划。工作台不会同步公众号后台，也不会自动发文。</footer>
+  </main>
+  <dialog id="editor" aria-labelledby="editor-title"><form id="form"><div class="section-head"><h2 id="editor-title">新建选题</h2><button type="button" id="close" aria-label="关闭编辑器">关闭</button></div><div class="editor-body">
+    <label>标题 <input name="title" maxlength="120" required placeholder="输入选题或文章标题"></label>
+    <div class="pair"><label>内容状态<select name="stage"><option value="idea">选题</option><option value="draft">写作中</option><option value="review">待审稿</option><option value="published">已发文（手动记录）</option></select></label><label>计划发文日期<input name="date" type="date"></label></div>
+    <label>选题备注<textarea name="brief" rows="2" maxlength="1200" placeholder="写给谁？读完能解决什么问题？"></textarea></label>
+    <label>正文<textarea name="body" rows="8" maxlength="30000" placeholder="在这里写稿。用 ## 标记小节，可在「发布准备」查看排版和图位。"></textarea></label>
+    <details id="ai-panel"><summary>AI 写作助手</summary>
+      <p class="muted">点击生成后，账号档案、标题、备注和你选中的参考笔记会交给 MCode 的 AI；只有改写任务会发送当前草稿正文。</p>
+      <p id="ai-profile-status" class="muted" role="status"></p>
+      <div class="ai-references" aria-label="对标参考">
+        <strong>本次对标参考（选填）</strong>
+        <p>最多 3 篇，只使用所选文章的标题和笔记，不发送对标正文。</p>
+        <div class="ai-pick" id="ai-pick" hidden><input id="ai-ref-search" type="search" maxlength="100" aria-label="搜索本地参考文章" placeholder="搜索本地标题"><select id="ai-ref-choice" aria-label="选择本地参考文章"></select><button type="button" id="ai-add-ref">加入参考</button></div>
+        <p id="ai-ref-status" role="status"></p><div id="ai-chips" class="ai-chips"></div>
+      </div>
+      <div class="actions"><select id="ai-mode" aria-label="AI 写作任务"><option value="titles">生成标题</option><option value="outline">生成提纲</option><option value="rewrite">改写正文</option></select><button type="button" id="generate">生成建议</button><button type="button" id="cancel-ai" disabled>停止</button><button type="button" id="open-ai" disabled>查看 AI 会话</button></div>
+      <p id="ai-status" role="status"></p><pre id="ai-output" hidden></pre><div class="actions"><button type="button" id="apply-rewrite" hidden>采用为正文</button><button type="button" id="apply-ai" hidden>追加到正文</button></div>
+    </details>
+    <fieldset><legend>发布清单</legend><label><input type="checkbox" name="check0"> 核对标题与摘要</label><label><input type="checkbox" name="check1"> 核对事实、引用与链接</label><label><input type="checkbox" name="check2"> 确认配图与素材授权</label><label><input type="checkbox" name="check3"> 完成微信端预览</label></fieldset>
+    <p id="form-error" role="alert" hidden></p>
+  </div><div class="editor-actions"><button type="button" id="remove" class="danger" hidden>删除</button><button type="button" id="discard">取消</button><button type="button" id="prepare-article">发布准备</button><button id="save" class="primary">保存</button></div></form></dialog>
+  <dialog id="confirm" aria-labelledby="confirm-title"><div class="confirm-body"><h2 id="confirm-title"></h2><p id="confirm-description"></p><div class="actions end"><button id="keep" autofocus>返回</button><button id="confirm-action" class="danger"></button></div></div></dialog>
+</body>
+</html>
